@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "prestige",
-  "version": "0.1.0",
+  "version": "${version}",
   "name": "Prestige",
   "description": "Prestige client with the imgui-java ClickGUI.",
   "environment": "client",

@@ -83,7 +83,7 @@ public class AutoCart extends Module implements RotationProvider {
       Items.OBSIDIAN,
       Items.CRYING_OBSIDIAN,
       Items.NETHERITE_BLOCK,
-      Items.field_28866,
+      Items.DEEPSLATE,
       Items.COBBLED_DEEPSLATE,
       Items.ENDER_CHEST,
       Items.RESPAWN_ANCHOR

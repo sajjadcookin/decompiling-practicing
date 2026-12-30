@@ -19,7 +19,9 @@ Minecraft API identifiers in the Java sources were mapped from the JAR's
 intermediary namespace to its embedded `named` namespace to make the code
 easier to read. Runtime strings and comments were left unchanged.
 
-The JAR did not contain its Gradle build files or pinned dependency versions, so
-none have been guessed here. The recovered tree also contains stripped Java
-method bodies and native-backed behavior; see the decompilation notes before
-attempting to build or run it.
+The project includes a best-effort Gradle build setup. Run `./gradlew build`
+with JDK 21 or newer. The original JAR did not include its build scripts or
+dependency lockfiles, so the selected mappings and dependency versions are
+reconstructed, not guaranteed to match the original build. The recovered tree
+also contains stripped Java method bodies and native-backed behavior; see the
+decompilation notes before attempting to run it.

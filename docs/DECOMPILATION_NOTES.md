@@ -15,10 +15,9 @@ intermediary namespace to the JAR's embedded `named` namespace. Ambiguous
 member mappings, runtime strings, and comments were left unchanged. This
 improves readability but does not restore original names or control flow.
 
-The source tree is not a complete Gradle project. The JAR did not contain the
-original build scripts or pinned dependency versions, and a syntax parse is not
-a substitute for compiling and testing against the matching Fabric and
-Minecraft dependencies.
+The Gradle project setup and dependency versions are reconstructed because the
+JAR did not contain its original build scripts or lockfiles. A successful
+compile would not by itself verify behavior against the original mod.
 
 Known unrecoverable parts:
 
