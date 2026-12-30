@@ -28,7 +28,7 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
     // Used only to compile the bundled ImGui SDL backend; Minecraft supplies LWJGL at runtime.
-    compileOnly "org.lwjgl:lwjgl-sdl:3.3.3"
+    compileOnly "org.lwjgl:lwjgl-sdl:3.4.0"
 }
 
 java {
