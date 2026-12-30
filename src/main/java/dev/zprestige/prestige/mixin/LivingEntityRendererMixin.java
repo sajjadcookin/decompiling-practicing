@@ -1,0 +1,29 @@
+package dev.zprestige.prestige.mixin;
+
+import dev.zprestige.prestige.render.EspShaderManager;
+import dev.zprestige.prestige.util.HookBridge;
+import net.lenni0451.classtransform.InjectionCallback;
+import net.lenni0451.classtransform.annotations.CShadow;
+import net.lenni0451.classtransform.annotations.CTarget;
+import net.lenni0451.classtransform.annotations.CTransformer;
+import net.lenni0451.classtransform.annotations.injection.CInject;
+import net.minecraft.client.render.entity.state.LivingEntityRenderState;
+import net.minecraft.client.render.entity.model.EntityModel;
+import net.minecraft.client.render.entity.LivingEntityRenderer;
+
+@CTransformer({LivingEntityRenderer.class})
+public class LivingEntityRendererMixin {
+   @CShadow("model")
+   private EntityModel<?> model;
+
+   @CInject(
+      method = {"isVisible"},
+      target = {@CTarget("HEAD")},
+      cancellable = true
+   )
+   private void forceVisibleForEspAtIsVisibleHead(LivingEntityRenderState state, InjectionCallback ci) {
+      if (EspShaderManager.enabled && EspShaderManager.renderInvisible && this.model != null && HookBridge.isEspModelForVisibility(this.model)) {
+         ci.setReturnValue(true);
+      }
+   }
+}
