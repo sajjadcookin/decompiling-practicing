@@ -1,0 +1,82 @@
+package dev.zprestige.prestige.render;
+
+import dev.zprestige.prestige.data.CameraMatrices;
+import dev.zprestige.prestige.math.RenderCacheUtil;
+import dev.zprestige.prestige.type.GlPrimitive;
+import dev.zprestige.prestige.world.MeshBuilder;
+import java.awt.Color;
+import java.util.Map;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
+import org.lwjgl.opengl.GL20;
+
+public class RoundedRectShader extends ShaderBase {
+   private static final RoundedRectShader INSTANCE = new RoundedRectShader();
+   private static final Map DRAW_MODE_CACHE = RenderCacheUtil.newLruCache(128);
+   private final int roundnessUniform = this.getShader().getUniformLocation("roundness");
+
+   private RoundedRectShader() {
+      super("shaders/rounded_pos_color.vert", "shaders/rounded_pos_color.frag");
+   }
+
+   public static void drawRoundedRect(
+      BufferSource buffers, CameraMatrices context, Matrix4f matrix, float x, float y, float width, float height, Color color, float radius
+   ) {
+      INSTANCE.queueRoundedRect(buffers, context, matrix, x, y, width, height, color.getRGB(), new Vector4f(radius));
+   }
+
+   private void queueRoundedRect(
+      BufferSource unusedBuffers, CameraMatrices unusedContext, Matrix4f matrix, float x, float y, float width, float height, int argb, Vector4f radii
+   ) {
+      DrawPipeline drawMode = this.getDrawMode(radii);
+      ShapeRenderer.getDrawQueue()
+         .enqueue(
+            new CallbackDrawCommand(
+               drawMode,
+               (depth, builder) -> {
+                  int abgr = ShapeRenderer.argbToAbgr(argb);
+                  ((MeshBuilder)builder)
+                     .beginShape()
+                     .putTransformedVertex(matrix, x, y + height, (Float)depth)
+                     .putFloats(new float[]{0.0F, 0.0F})
+                     .putFloats(new float[]{width, height})
+                     .putColor(abgr)
+                     .putTransformedVertex(matrix, x + width, y + height, (Float)depth)
+                     .putFloats(new float[]{width, 0.0F})
+                     .putFloats(new float[]{width, height})
+                     .putColor(abgr)
+                     .putTransformedVertex(matrix, x + width, y, (Float)depth)
+                     .putFloats(new float[]{width, height})
+                     .putFloats(new float[]{width, height})
+                     .putColor(abgr)
+                     .putTransformedVertex(matrix, x, y, (Float)depth)
+                     .putFloats(new float[]{0.0F, height})
+                     .putFloats(new float[]{width, height})
+                     .putColor(abgr)
+                     .generateIndices(GlPrimitive.QUADS)
+                     .resetBaseVertex();
+               }
+            )
+         );
+   }
+
+   public DrawPipeline getDrawMode(Vector4f radii) {
+      Vector4f roundedRadii = RenderCacheUtil.quantizeVector(radii);
+      DrawPipeline drawMode = (DrawPipeline)DRAW_MODE_CACHE.get(roundedRadii);
+      if (drawMode == null) {
+         VertexLayout format = VertexLayouts.POSITION_UV_SIZE_COLOR;
+         RenderStateElement[] states = new RenderStateElement[]{
+            RenderStateElement.MAIN_TARGET,
+            RenderStateElement.shader(this.getShader()),
+            RenderStateElement.capability(2884, true),
+            RenderStateElement.blend(true, true),
+            RenderStateElement.depthFunc(515, 515),
+            RenderStateElement.onApply(pass -> GL20.glUniform4f(this.roundnessUniform, roundedRadii.x, roundedRadii.y, roundedRadii.z, roundedRadii.w))
+         };
+         drawMode = new DrawPipeline(format, 4, false, states);
+         DRAW_MODE_CACHE.put(roundedRadii, drawMode);
+      }
+
+      return drawMode;
+   }
+}

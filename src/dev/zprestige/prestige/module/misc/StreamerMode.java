@@ -1,0 +1,137 @@
+package dev.zprestige.prestige.module.misc;
+
+import dev.zprestige.prestige.BoolSetting;
+import dev.zprestige.prestige.EnumSetting;
+import dev.zprestige.prestige.Module;
+import dev.zprestige.prestige.Subscribe;
+import dev.zprestige.prestige.TextSetting;
+import dev.zprestige.prestige.client.Prestige;
+import dev.zprestige.prestige.event.ClientTickEvent;
+import dev.zprestige.prestige.event.LabelTextEvent;
+import dev.zprestige.prestige.event.TextReplaceEvent;
+import dev.zprestige.prestige.render.RandomUtil;
+import dev.zprestige.prestige.ui.bridge.Bootstrap;
+import dev.zprestige.prestige.world.PositionUtil;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.concurrent.atomic.AtomicInteger;
+import net.minecraft.class_1657;
+import net.minecraft.class_2561;
+import net.minecraft.class_640;
+
+public class StreamerMode extends Module {
+   private BoolSetting excludeFriends;
+   private TextSetting prefix;
+   private EnumSetting mode;
+   private BoolSetting includeSelf;
+   private Map aliases = new LinkedHashMap();
+   private AtomicInteger aliasCounter = new AtomicInteger(0);
+
+   public StreamerMode() {
+      Bootstrap.pre(this);
+   }
+
+   @Override
+   public void onEnable() {
+      this.aliases.clear();
+      this.aliasCounter.set(0);
+   }
+
+   @Override
+   public void onDisable() {
+      this.aliases.clear();
+      this.aliasCounter.set(0);
+   }
+
+   @Subscribe
+   public void onClientTick(ClientTickEvent event) {
+      if (mc.field_1687 != null) {
+         for (class_1657 player : mc.field_1687.method_18456()) {
+            String playerName = player.method_5477().getString();
+            if (!this.isExcluded(playerName) && playerName.length() >= 3) {
+               this.getOrCreateAlias(playerName);
+            }
+         }
+
+         if (mc.method_1562() != null) {
+            for (class_640 listEntry : mc.method_1562().method_2880()) {
+               if (listEntry != null && listEntry.method_2966() != null) {
+                  String profileName = PositionUtil.getProfileName(listEntry.method_2966());
+                  if (profileName != null && !this.isExcluded(profileName)) {
+                     this.getOrCreateAlias(profileName);
+                  }
+               }
+            }
+         }
+      }
+   }
+
+   @Subscribe
+   public void onLabelText(LabelTextEvent event) {
+      if (event.getEntity() instanceof class_1657 player) {
+         String playerName = player.method_5477().getString();
+         if (!this.isExcluded(playerName)) {
+            event.setText(class_2561.method_43470(this.getOrCreateAlias(playerName)));
+         }
+      }
+   }
+
+   @Subscribe
+   public void onTextReplace(TextReplaceEvent event) {
+      String originalText = event.getText();
+      if (originalText != null && !originalText.isEmpty() && !this.aliases.isEmpty()) {
+         String replacedText = originalText;
+
+         for (Entry aliasEntry : this.aliases.entrySet()) {
+            String realName = (String)aliasEntry.getKey();
+            if (!realName.isEmpty() && replacedText.contains(realName)) {
+               replacedText = replacedText.replace(realName, (CharSequence)aliasEntry.getValue());
+            }
+         }
+
+         if (!replacedText.equals(originalText)) {
+            event.setTarget(originalText);
+            event.setText(replacedText);
+            event.cancel();
+         }
+      }
+   }
+
+   private boolean isExcluded(String playerName) {
+      if (playerName != null && !playerName.isEmpty()) {
+         return !this.includeSelf.getValue() && mc.field_1724 != null && playerName.equals(mc.field_1724.method_5477().getString())
+            ? true
+            : this.excludeFriends.getValue() && Prestige.friendManager.isFriend(playerName);
+      } else {
+         return true;
+      }
+   }
+
+   private String getOrCreateAlias(String playerName) {
+      String existingAlias = (String)this.aliases.get(playerName);
+      if (existingAlias != null) {
+         return existingAlias;
+      } else {
+         String newAlias = this.generateAlias();
+         this.aliases.put(playerName, newAlias);
+         return newAlias;
+      }
+   }
+
+   private String generateAlias() {
+      String aliasPrefix = this.prefix.getValue().toString();
+      if (!this.mode.getValue().equals("Random")) {
+         return aliasPrefix + this.aliasCounter.incrementAndGet();
+      } else {
+         StringBuilder suffix = new StringBuilder();
+         String alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
+
+         for (int index = 0; index < 4; index++) {
+            suffix.append(alphabet.charAt(RandomUtil.RANDOM.nextInt(alphabet.length())));
+         }
+
+         return aliasPrefix + suffix;
+      }
+   }
+}
